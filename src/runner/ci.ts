@@ -3,13 +3,11 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { createRequire } from 'node:module'
 import { loadConfig } from '../config.js'
+import { runCliFile } from './exec-cli.js'
 
 const require = createRequire(import.meta.url)
-const execFileAsync = promisify(execFile)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let miniprogramCi: any = null
 try {
@@ -73,17 +71,17 @@ function cliPath(): string {
   return ''
 }
 
-function runCli(args: string[]): Promise<string> {
+async function runCli(args: string[]): Promise<string> {
   const cli = cliPath()
   if (!cli) {
     throw new Error('未找到微信开发者工具 CLI（DEVTOOLS_CLI_PATH 未配置或路径不存在）')
   }
-  return execFileAsync(cli, args, { timeout: 120000, windowsHide: true }).then(
-    (r) => r.stdout + r.stderr,
-    (e) => {
-      throw new Error(`开发者工具 CLI 执行失败: ${e.message}`)
-    }
-  )
+  try {
+    const r = await runCliFile(cli, args, { timeout: 120000, windowsHide: true })
+    return r.stdout + r.stderr
+  } catch (e) {
+    throw new Error(`开发者工具 CLI 执行失败: ${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 /** 生成预览二维码（miniprogram-ci 优先，降级开发者工具 CLI） */

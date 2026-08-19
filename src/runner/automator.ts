@@ -18,6 +18,34 @@ import { createRequire } from 'node:module'
 import { loadConfig } from '../config.js'
 
 const require = createRequire(import.meta.url)
+
+/**
+ * Windows + Node >= 20.12 下，miniprogram-automator 的 Launcher 硬编码
+ * child_process.spawn(cliPath)，而官方已移除对 .bat/.cmd 的隐式 cmd.exe 包装，
+ * 直接 spawn 会抛 EINVAL。这里在 require 上游库前对 spawn 做一层薄补丁：
+ * 当 target 是 .bat/.cmd 时改走 cmd.exe /c（execFile 风格 args 数组由 Node 转义）。
+ *
+ * 补丁保持与原 API 签名一致，且只对 Windows 批处理文件生效，其余行为不变。
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function patchSpawnForWindowsBatch(): void {
+  if (process.platform !== 'win32') return
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cp = require('node:child_process') as any
+  if (!cp || typeof cp.spawn !== 'function') return
+  const original = cp.spawn
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  cp.spawn = function (command: string, args?: readonly string[], options?: any): any {
+    if (typeof command === 'string' && /\.(bat|cmd)$/i.test(command)) {
+      const wrappedArgs = ['/c', command, ...(Array.isArray(args) ? args : [])]
+      return original.call(this, 'cmd.exe', wrappedArgs, options)
+    }
+    return original.call(this, command, args as never, options)
+  }
+}
+
+patchSpawnForWindowsBatch()
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let automator: any = null
 try {

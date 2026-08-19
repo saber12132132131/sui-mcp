@@ -3,11 +3,8 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { loadConfig } from '../config.js'
-
-const execFileAsync = promisify(execFile)
+import { runCliFile } from './exec-cli.js'
 
 export interface LoginStatus {
   loggedIn: boolean
@@ -34,12 +31,12 @@ function cliPath(): string {
 
 async function runCli(args: string[]): Promise<string> {
   const cli = cliPath()
-  return execFileAsync(cli, args, { timeout: 120000, windowsHide: true }).then(
-    (r) => r.stdout + r.stderr,
-    (e) => {
-      throw new Error(`开发者工具 CLI 执行失败: ${e.message}`)
-    }
-  )
+  try {
+    const r = await runCliFile(cli, args, { timeout: 120000, windowsHide: true })
+    return r.stdout + r.stderr
+  } catch (e) {
+    throw new Error(`开发者工具 CLI 执行失败: ${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 /** 在开发者工具中打开项目 */
