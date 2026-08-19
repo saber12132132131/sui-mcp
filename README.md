@@ -137,6 +137,23 @@ module.exports = async ({ miniProgram, ctx }) => {
 ci_upload_latest(projectPath) → 自动 bump 版本（1.0.0 → 1.0.1）并上传体验版
 ```
 
+## 通过 npx 安装 Agent Skill（搭配本 MCP）
+
+本仓库附带一份 `skills/sui-wechat-mcp/SKILL.md`，可当作 AI agent 的 playbook 安装，让 agent 自动掌握「配置 → 写测试 → 跑测试 → 预览/上传」全流程。
+
+```bash
+# 默认装到当前项目
+npx skills add saber12132132131/sui-mcp --skill sui-wechat-mcp
+
+# 装到指定 agent 平台（Claude Code / Cursor / Codex 等 78 个平台可选）
+npx skills add saber12132132131/sui-mcp --skill sui-wechat-mcp -a claude-code -a cursor
+
+# 装全局（所有项目可用）
+npx skills add saber12132132131/sui-mcp --skill sui-wechat-mcp -g -a claude-code
+```
+
+> 此命令来自 Vercel 开源的 Agent Skills CLI（skills.sh）。`-a/--agent` 选择目标平台，`-g` 装全局，`--skill` 指定安装的 skill，`-y` 跳过交互确认。
+
 ## 目录结构
 
 ```
@@ -151,6 +168,9 @@ sui-mcp/
 │       ├── devtools.ts    # 开发者工具 CLI 封装
 │       └── exec-cli.ts    # 跨平台 CLI 执行封装（Windows .bat/.cmd 兼容）
 ├── examples/sample-test.test.js  # 测试用例模板
+├── skills/
+│   └── sui-wechat-mcp/
+│       └── SKILL.md          # Agent Skill（可 npx skills add 安装）
 └── .env.example
 ```
 
