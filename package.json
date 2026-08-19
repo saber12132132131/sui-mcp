@@ -1,6 +1,6 @@
 {
   "name": "sui-wechat-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "sui-mcp - 微信小程序自动化测试 + 自动部署 CICD 的 MCP server",
   "main": "dist/index.js",
   "type": "module",
